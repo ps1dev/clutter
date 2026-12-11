@@ -55,6 +55,19 @@ export interface HsvRampOptions {
 
 const dz = (d: HsvDelta) => ({ hue: d.hue ?? 0, sat: d.sat ?? 1, val: d.val ?? 1 });
 
+/** A copy of `palette` with the entries at `indices` shifted by (dh, ds, dv) in HSV. */
+function shiftPaletteHsv(palette: Entry[], indices: Iterable<number>, dh: number, ds: number, dv: number): Entry[] {
+  const pal = copy(palette);
+  for (const i of indices) {
+    const e = palette[i];
+    if (!e) continue;
+    const hsv = rgbToHsv(e.r, e.g, e.b);
+    const rgb = hsvToRgb(hsv.h + dh, hsv.s * ds, hsv.v * dv);
+    pal[i] = { ...e, r: rgb.r, g: rgb.g, b: rgb.b };
+  }
+  return pal;
+}
+
 /** Ramp an HSV shift from `from` to `to` across `steps` complete palettes. */
 export function hsvRamp(opts: HsvRampOptions): Entry[][] {
   const { base, from, to, steps, easing } = opts;
@@ -69,15 +82,7 @@ export function hsvRamp(opts: HsvRampOptions): Entry[][] {
     const dh = lerp(a.hue, b.hue, t);
     const ds = lerp(a.sat, b.sat, t);
     const dv = lerp(a.val, b.val, t);
-    const pal = copy(base);
-    for (const i of set) {
-      const e = base[i];
-      if (!e) continue;
-      const hsv = rgbToHsv(e.r, e.g, e.b);
-      const rgb = hsvToRgb(hsv.h + dh, hsv.s * ds, hsv.v * dv);
-      pal[i] = { ...e, r: rgb.r, g: rgb.g, b: rgb.b };
-    }
-    out.push(pal);
+    out.push(shiftPaletteHsv(base, set, dh, ds, dv));
   }
   return out;
 }
@@ -242,14 +247,6 @@ export function hsvRampOver(opts: OverFramesOptions & { from: HsvDelta; to: HsvD
     const ds = lerp(a.sat, b.sat, t);
     const dv = lerp(a.val, b.val, t);
     const set = new Set(opts.indices ?? f.palette.map((_, i) => i));
-    const pal = copy(f.palette);
-    for (const i of set) {
-      const e = f.palette[i];
-      if (!e) continue;
-      const hsv = rgbToHsv(e.r, e.g, e.b);
-      const rgb = hsvToRgb(hsv.h + dh, hsv.s * ds, hsv.v * dv);
-      pal[i] = { ...e, r: rgb.r, g: rgb.g, b: rgb.b };
-    }
-    return pal;
+    return shiftPaletteHsv(f.palette, set, dh, ds, dv);
   });
 }
