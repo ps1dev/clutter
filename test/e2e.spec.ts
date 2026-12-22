@@ -106,8 +106,8 @@ describe('the built artifact', () => {
   it('is one self-contained file with no external references', () => {
     const html = readFileSync(DIST, 'utf8');
     expect(html).not.toMatch(/src="https?:/);
-    // A link the user can follow loads nothing; any other href would.
-    const loaded = html.replace(/<a\s[^>]*>/g, '');
+    // A link the user can follow loads nothing, nor does the canonical address; any other href would.
+    const loaded = html.replace(/<a\s[^>]*>|<link rel="canonical"[^>]*>/g, '');
     expect(loaded).not.toMatch(/href="https?:/);
     expect(html).not.toMatch(/src="\.\//);
   });
